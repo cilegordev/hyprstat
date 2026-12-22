@@ -1,0 +1,4 @@
+build/
+*.o
+*.tar.gz
+__pycache__/
