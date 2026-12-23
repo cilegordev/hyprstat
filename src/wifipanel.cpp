@@ -1,4 +1,5 @@
 #include "menu.hpp"
+#include "glass.hpp"
 #include <algorithm>
 #include <cmath>
 #include <pango/pangocairo.h>
@@ -45,12 +46,16 @@ std::vector<Hit> drawWifiPanel(cairo_t* cr, int width, int height, const Config&
     const double x       = std::clamp(m.anchor - W / 2, 8.0, std::max(8.0, width - W - 8));
     const double top     = above ? atY - H : atY;
 
-    rounded(x, top, W, H, r);
-    color(c.background | 0xf4000000);
-    cairo_fill_preserve(cr);
-    color(accent);
-    cairo_set_line_width(cr, 1);
-    cairo_stroke(cr);
+    if (c.glass)
+        paintGlass(cr, x, top, W, H, std::max<double>(r, 14), (c.glassTint & 0x00ffffff) | 0xb8000000);
+    else {
+        rounded(x, top, W, H, r);
+        color(c.background | 0xf4000000);
+        cairo_fill_preserve(cr);
+        color(accent);
+        cairo_set_line_width(cr, 1);
+        cairo_stroke(cr);
+    }
 
     auto text = [&](const std::string& s, double tx, double ty, double maxW, uint32_t col) {
         pango_layout_set_width(layout, (int)maxW * PANGO_SCALE);

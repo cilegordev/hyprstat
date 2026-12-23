@@ -2,7 +2,7 @@
 #include "bar.hpp"
 
 struct MenuState {
-    std::string      key;       // tray item that owns the menu; empty = closed
+    std::string      key;       // tray item that owns the menu, empty when closed
     MenuItem         root;
     std::vector<std::string> path; // labels of open submenus (ids change when the menu is rebuilt)
     double           anchor = 0; // x of the tray icon (output coordinates)

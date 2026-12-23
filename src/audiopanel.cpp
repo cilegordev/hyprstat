@@ -1,4 +1,5 @@
 #include "menu.hpp"
+#include "glass.hpp"
 #include <algorithm>
 #include <cmath>
 #include <pango/pangocairo.h>
@@ -30,12 +31,16 @@ std::vector<Hit> drawAudioPanel(cairo_t* cr, int width, int height, const Config
     const uint32_t accent = c.followAccent && style.hasAccent ? style.accent : c.accent;
     (void)height;
 
-    rounded(x, top, W, H, r);
-    color(c.background | 0xf4000000);
-    cairo_fill_preserve(cr);
-    color(accent);
-    cairo_set_line_width(cr, 1);
-    cairo_stroke(cr);
+    if (c.glass)
+        paintGlass(cr, x, top, W, H, std::max<double>(r, 14), (c.glassTint & 0x00ffffff) | 0xb8000000);
+    else {
+        rounded(x, top, W, H, r);
+        color(c.background | 0xf4000000);
+        cairo_fill_preserve(cr);
+        color(accent);
+        cairo_set_line_width(cr, 1);
+        cairo_stroke(cr);
+    }
 
     std::vector<Hit> hits;
     double           y = top + pad;

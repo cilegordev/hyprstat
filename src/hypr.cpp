@@ -116,7 +116,7 @@ void Hypr::refresh() {
         state.workspaces.clear();
         for (auto& w : ws)
             state.workspaces.push_back({w["id"].asInt(), w["windows"].asInt(), w["name"].asString(), w["monitor"].asString(),
-                                        w["lastwindowtitle"].asString(), w["hasfullscreen"].asBool()});
+                                        w["lastwindowtitle"].asString(), w["hasfullscreen"].asBool(), "", w["lastwindow"].asString()});
         std::sort(state.workspaces.begin(), state.workspaces.end(), [](auto& a, auto& b) { return a.id < b.id; });
     }
     const auto mons = parseJson(request("j/monitors"));
@@ -138,16 +138,26 @@ void Hypr::refresh() {
                 break;
         }
 
-    // Urgent: map window address -> workspace; remove once focused or closed.
+    // Window classes (for the title icon) and urgency both come from the client list.
     state.urgentWorkspaces.clear();
+    const auto clients = parseJson(request("j/clients"));
+    if (!clients.isArray())
+        return;
+    for (auto& c : clients) {
+        const auto addr = c["address"].asString();
+        for (auto& w : state.workspaces)
+            if (w.lastWindow == addr) {
+                w.lastClass = c["class"].asString();
+                if (w.lastClass.empty())
+                    w.lastClass = c["initialClass"].asString();
+            }
+    }
+    // Urgent: map window address to workspace, then remove it once focused or closed.
     if (m_urgent.empty())
         return;
     const auto focused = parseJson(request("j/activewindow"));
     if (focused.isObject())
         m_urgent.erase(focused["address"].asString());
-    const auto clients = parseJson(request("j/clients"));
-    if (!clients.isArray())
-        return;
     std::set<std::string> alive;
     for (auto& c : clients)
         if (const auto addr = c["address"].asString(); m_urgent.contains(addr)) {

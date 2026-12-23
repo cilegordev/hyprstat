@@ -8,6 +8,7 @@ struct Workspace {
     int         id = 0, windows = 0;
     std::string name, monitor, lastTitle;
     bool        fullscreen = false;
+    std::string lastClass, lastWindow; // used for the icon next to the title
 };
 struct Monitor {
     std::string name, specialName;

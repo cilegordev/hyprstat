@@ -170,7 +170,7 @@ static const zwlr_layer_surface_v1_listener layerListener = {
 static const wp_fractional_scale_v1_listener fractionalListener = {[](void* d, wp_fractional_scale_v1*, uint32_t scale) {
     auto* o = (Output*)d;
     // Hyprland sends this event on EVERY layer surface commit. Only redraw
-    // when the value changes, otherwise: commit -> event -> commit forever.
+    // when the value changes, or each commit triggers an event and another commit.
     if (o->fracScale == scale)
         return;
     o->fracScale = scale;

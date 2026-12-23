@@ -26,8 +26,10 @@ struct BarData {
     const std::map<std::string, TrayItem>& tray;
     bool silent;
     const ::Wifi& wifi;
-    // Look up the theme icon for a module; null = use the built-in icon.
+    // Theme icon for a module. Null means use the built-in drawing.
     std::function<Icon(const std::string& kind, int level, bool& symbolic, std::array<double, 4>& ink)> icon;
+    // Application icon for a window class, null when not found.
+    std::function<Icon(const std::string& windowClass)> appIcon;
 };
 
 // ink != nullptr: scale the icon so its visible part (the ink box, 4 values) fills `size`, then center it.

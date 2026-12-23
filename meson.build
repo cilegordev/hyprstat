@@ -1,5 +1,5 @@
 project('hyprstat', 'c', 'cpp',
-  version: '0.5.4',
+  version: '0.6.1',
   meson_version: '>=1.0.0',
   default_options: ['cpp_std=c++20', 'buildtype=release', 'warning_level=2'])
 
@@ -41,7 +41,7 @@ endforeach
 
 executable('hyprstat',
   'src/main.cpp', 'src/config.cpp', 'src/hypr.cpp', 'src/system.cpp',
-  'src/audio.cpp', 'src/bar.cpp', 'src/tray.cpp', 'src/menu.cpp', 'src/wifi.cpp', 'src/wifipanel.cpp', 'src/audiopanel.cpp', 'src/notify.cpp', 'src/icons.cpp', 'src/wayland.cpp',
+  'src/audio.cpp', 'src/bar.cpp', 'src/tray.cpp', 'src/menu.cpp', 'src/wifi.cpp', 'src/wifipanel.cpp', 'src/audiopanel.cpp', 'src/notify.cpp', 'src/icons.cpp', 'src/appicon.cpp', 'src/wayland.cpp',
   generated,
   dependencies: deps,
   cpp_args: '-Wno-missing-field-initializers',

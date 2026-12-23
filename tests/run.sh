@@ -17,7 +17,7 @@ python3 "$T/fake_hyprland.py" "$XDG_RUNTIME_DIR/hypr/test" "$OUT/ipc.log" & FAKE
 "$BUILD/hyprstat" -c /nonexistent >"$OUT/bar.log" 2>&1 & BAR=$!; sleep 2
 shot() { grim -g "0,0 1280x60" "$OUT/$1.png"; }
 shot 1_start
-# Bar: x=12..1268, y=12..44. The 2nd workspace is around x=64; volume is on the right.
+# Bar: x=12..1268, y=12..44. The 2nd workspace is around x=64 and volume is on the right.
 printf 'move 70 28\nclick\nsleep 500\n' | "$OUT/vpointer"; shot 2_click_ws2
 printf 'move 70 28\nscroll 15\nsleep 500\n' | "$OUT/vpointer"; shot 3_scroll
 python3 - "$XDG_RUNTIME_DIR/hypr/test/.socket.sock" <<'PY'

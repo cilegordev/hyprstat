@@ -5,7 +5,7 @@
 #include <vector>
 
 struct WifiNetwork {
-    std::string path, name, type, known; // type: open | psk | 8021x; known: path KnownNetwork
+    std::string path, name, type, known; // type is open, psk or 8021x. known is the KnownNetwork path.
     int         level     = 0;           // 1..4
     bool        connected = false;
 };
@@ -31,13 +31,13 @@ class Wifi {
     std::string              connected; // connected SSID
     int                      level = 0;
     std::vector<WifiNetwork> networks;
-    std::string              asking;  // SSID asking for a password; empty = none
+    std::string              asking;  // SSID asking for a password, empty when none
     std::string              message; // last error message
 
     // ---- used by sd-bus callbacks ----
     bool                               stale = true, changed = false, registerAgent = true;
     sd_bus_message*                    pending = nullptr; // unanswered RequestPassphrase
-    std::map<std::string, std::string> names;             // path network -> SSID
+    std::map<std::string, std::string> names;             // network path to SSID
 
   private:
     void         refresh();

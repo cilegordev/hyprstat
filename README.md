@@ -1,16 +1,18 @@
 # hyprstat
 
-A small status bar for [Hyprland](https://github.com/hyprwm/Hyprland), written in C++20 with plain Wayland (`wlr-layer-shell`), Cairo and Pango. No GTK or Qt toolkit. It runs as a separate process rather than a compositor plugin, so a crash in the bar does not take Hyprland down.
+A small status bar for [Hyprland](https://github.com/hyprwm/Hyprland), written in C++20 with plain Wayland (`wlr-layer-shell`), Cairo and Pango. It runs as its own process without GTK or Qt, so a crash in the bar leaves Hyprland running.
 
 ## Features
 
+- Liquid glass theme for the bar, menus, panels and notifications
+- Application icon next to the window title
 - Workspaces (including named, special, persistent and urgent), submap and window title
 - Clock (click for the long format), CPU, memory, battery and brightness
 - Volume with a panel for speaker and microphone, via PulseAudio or `pipewire-pulse`
 - Wi-Fi panel that talks to [iwd](https://iwd.wiki.kernel.org/) directly: scan, connect, forget, hidden networks
 - System tray (StatusNotifierItem) with menus
 - Built-in notification daemon with sound and a silent mode
-- Follows Hyprland's gaps, rounding and active border colors
+- Uses Hyprland's gaps, rounding and active border colors
 - Multiple monitors and fractional scaling
 - Icons from your icon theme, with built-in fallbacks
 
@@ -65,6 +67,21 @@ Use `hyprstat -c FILE` to load another file. The configuration is reloaded when 
 
 Available modules: `workspaces`, `submap`, `title`, `clock`, `cpu`, `memory`, `tray`, `wifi`, `battery`, `volume`, `notification`, `layout`, `brightness`.
 
+## Liquid glass
+
+The glass theme is on by default. Hyprland does the background blur, so enable `decoration:blur:enabled` and add the `layerrule` lines from the snippet. Without blur the bar is only translucent. The bar draws tint and highlights and does not refract what is behind it.
+
+```
+bar {
+    glass = 1                   # 0 = solid background
+}
+color {
+    glass = rgba(10172266)      # last two digits set opacity
+}
+```
+
+The title icon comes from the application's `.desktop` file and your icon theme.
+
 ## Controls
 
 | Action | Result |
@@ -88,7 +105,7 @@ The scripts in `tests/` run the bar in a headless Sway session against a fake Hy
 
 ```sh
 tests/loop.sh build            # redraw-loop regression (needs libwayland-server)
-tests/run.sh build /tmp/out    # end-to-end, writes screenshots; run this first
+tests/run.sh build /tmp/out    # end-to-end, writes screenshots (run this first)
 tests/audio.sh build /tmp/out
 tests/notify.sh build /tmp/out
 tests/wifi.sh build /tmp/out

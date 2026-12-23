@@ -1,4 +1,5 @@
 #include "menu.hpp"
+#include "glass.hpp"
 #include <algorithm>
 #include <cmath>
 #include <pango/pangocairo.h>
@@ -113,12 +114,16 @@ std::vector<Hit> drawMenu(cairo_t* cr, int width, int height, const Config& c, c
     const double r     = c.rounding >= 0 ? c.rounding : style.rounding;
     const bool   follow = c.followAccent && style.hasAccent;
 
-    rounded(cr, x, top, menuW, menuH, r);
-    color(cr, c.background | 0xf4000000); // the menu must stay readable
-    cairo_fill_preserve(cr);
-    color(cr, follow ? style.accent : c.accent);
-    cairo_set_line_width(cr, 1);
-    cairo_stroke(cr);
+    if (c.glass)
+        paintGlass(cr, x, top, menuW, menuH, std::max<double>(r, 14), (c.glassTint & 0x00ffffff) | 0xb8000000);
+    else {
+        rounded(cr, x, top, menuW, menuH, r);
+        color(cr, c.background | 0xf4000000); // the menu must stay readable
+        cairo_fill_preserve(cr);
+        color(cr, follow ? style.accent : c.accent);
+        cairo_set_line_width(cr, 1);
+        cairo_stroke(cr);
+    }
 
     std::vector<Hit> hits;
     double           y = top + pad;

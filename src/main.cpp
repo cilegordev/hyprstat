@@ -1,3 +1,4 @@
+#include "appicon.hpp"
 #include "audio.hpp"
 #include "menu.hpp"
 #include "notify.hpp"
@@ -153,10 +154,20 @@ int main(int argc, char** argv) {
         }
         return {};
     };
+    std::map<std::string, Icon> appIcons; // window class to icon
+    auto appIcon = [&](const std::string& cls) -> Icon {
+        if (const auto f = appIcons.find(cls); f != appIcons.end())
+            return f->second;
+        Icon icon;
+        for (auto& name : appIconNames(cls))
+            if ((icon = loadIcon(name)))
+                break;
+        return appIcons[cls] = icon;
+    };
     bool    clockAlt = false;
 
     wl.draw = [&](cairo_t* cr, int w, int h, const std::string& output) {
-        return drawBar(cr, w, h, output, {config, hypr.state, sys.info, audio.volume(), audio.muted(), clockAlt, tray.items, notes.silent(), wifi, themeIcon});
+        return drawBar(cr, w, h, output, {config, hypr.state, sys.info, audio.volume(), audio.muted(), clockAlt, tray.items, notes.silent(), wifi, themeIcon, appIcon});
     };
     wl.drawMenu = [&](cairo_t* cr, int w, int h) {
         const auto&  g   = wl.geometry;
@@ -378,7 +389,7 @@ int main(int argc, char** argv) {
             hypr.dispatch(step > 0 ? "workspace m+1" : "workspace m-1", output);
     };
 
-    // Signals are read through an fd; block them before the libpulse thread is created.
+    // Signals arrive through an fd, so block them before libpulse creates its thread.
     sigset_t mask;
     sigemptyset(&mask);
     for (int s : {SIGINT, SIGTERM, SIGUSR1})
@@ -480,9 +491,10 @@ int main(int argc, char** argv) {
             bool stateDirty = false, reloaded = false;
             if (!hypr.readEvents(stateDirty, reloaded))
                 break;
-            if (reloaded) { // hyprctl reload -> reload our config and style too
+            if (reloaded) { // after hyprctl reload, load our config and style again
                 config = Config::load(configPath);
                 iconCache.clear();
+                appIcons.clear();
                 inkCache.clear();
                 tray.setTheme(config.iconTheme);
                 applyStyle();

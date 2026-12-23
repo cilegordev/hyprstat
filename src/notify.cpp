@@ -1,4 +1,5 @@
 #include "notify.hpp"
+#include "glass.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -146,7 +147,7 @@ void Notifications::add(Notification n, uint32_t replaces, bool quiet) {
         close(list.back().id, 1);
     changed        = true;
     const auto now = std::chrono::steady_clock::now();
-    // content updates (replaces) need no sound; limit to once per second
+    // no sound for replaced notifications, and at most one per second
     if (!m_silent && !quiet && !(replaces && f != list.end()) && now - m_lastSound > std::chrono::seconds(1)) {
         m_lastSound = now;
         chime();
@@ -248,11 +249,22 @@ std::vector<Hit> drawPopups(cairo_t* cr, int width, int, const Config& c, const 
         cairo_arc(cr, x0 + rr, y1 - rr, rr, M_PI / 2, M_PI);
         cairo_arc(cr, x0 + rr, y0 + rr, rr, M_PI, 1.5 * M_PI);
         cairo_close_path(cr);
-        color(c.background | 0xf4000000);
-        cairo_fill_preserve(cr);
-        color(n.critical ? c.urgent : accent);
-        cairo_set_line_width(cr, 1);
-        cairo_stroke(cr);
+        if (c.glass) {
+            cairo_new_path(cr);
+            paintGlass(cr, 0, y, width, h, std::max(rr, std::min(16.0, h / 2)), (c.glassTint & 0x00ffffff) | 0xb8000000);
+            if (n.critical) { // keep the urgent marker
+                glassPath(cr, x0, y0, width - 1, h - 1, std::max(rr, std::min(16.0, h / 2)));
+                color(c.urgent);
+                cairo_set_line_width(cr, 1.5);
+                cairo_stroke(cr);
+            }
+        } else {
+            color(c.background | 0xf4000000);
+            cairo_fill_preserve(cr);
+            color(n.critical ? c.urgent : accent);
+            cairo_set_line_width(cr, 1);
+            cairo_stroke(cr);
+        }
 
         auto text = [&](const std::string& s, const PangoFontDescription* f, double ty, int lines, uint32_t col) {
             pango_layout_set_font_description(layout, f);

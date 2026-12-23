@@ -1,6 +1,6 @@
 #!/bin/sh
 # Wi-Fi module test against a fake iwd. Requires: sway grim wtype dbus python3-dbus python3-gi pulseaudio.
-# Usage: tests/wifi.sh BUILD_DIR OUT_DIR   (OUT_DIR must contain vpointer; see tests/audio.sh)
+# Usage: tests/wifi.sh BUILD_DIR OUT_DIR   (OUT_DIR must contain vpointer, see tests/audio.sh)
 T=$(cd "$(dirname "$0")" && pwd); BUILD=$(cd "$1" && pwd); OUT=$2
 export XDG_RUNTIME_DIR=$(mktemp -d) XDG_STATE_HOME=$(mktemp -d) HYPRLAND_INSTANCE_SIGNATURE=test; chmod 700 "$XDG_RUNTIME_DIR"
 cat > "$XDG_RUNTIME_DIR/sys.conf" <<X

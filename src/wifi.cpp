@@ -101,7 +101,7 @@ Wifi::~Wifi() {
 }
 
 struct Object {
-    std::map<std::string, std::map<std::string, std::string>> ifaces; // iface -> properties (as text)
+    std::map<std::string, std::map<std::string, std::string>> ifaces; // properties (as text) per interface
 };
 
 // a{oa{sa{sv}}} from ObjectManager.

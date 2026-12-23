@@ -20,14 +20,15 @@ def emit(line):
 def reply(req):
     if req == "j/workspaces":
         return json.dumps([{"id": i, "name": name(i), "monitor": MON, "windows": n, "hasfullscreen": False,
-                            "lastwindowtitle": t} for i, (n, t) in ws.items()])
+                            "lastwindowtitle": t, "lastwindow": f"0xw{i}"} for i, (n, t) in ws.items()])
     if req == "j/monitors":
         return json.dumps([{"name": MON, "focused": True, "activeWorkspace": {"id": st["active"]},
                             "specialWorkspace": {"name": st["special"]}}])
     if req == "j/devices":
         return json.dumps({"keyboards": [{"name": "kb-test", "main": True, "active_keymap": layouts[st["layout"]]}]})
     if req == "j/activewindow": return json.dumps({"address": "0xaaa"})
-    if req == "j/clients": return json.dumps([{"address": "0xbbb", "workspace": {"id": 4}}])
+    if req == "j/clients": return json.dumps([{"address": "0xbbb", "workspace": {"id": 4}}] +
+        [{"address": f"0xw{i}", "class": {1: "foot", 2: "firefox", 4: "foot"}.get(i, "catatan"), "workspace": {"id": i}} for i in ws])
     if req == "j/getoption decoration:rounding": return '{"option":"decoration:rounding","int":10,"set":true}'
     if req == "j/getoption general:gaps_out": return '{"option":"general:gaps_out","custom":"12 12 12 12","set":true}'
     if req == "j/getoption general:col.active_border":

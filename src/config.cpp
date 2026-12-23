@@ -14,8 +14,8 @@ static const std::pair<const char*, const char*> FORMATS[] = {
     {"layout", "{layout}"},        {"submap", "{name}"},
 };
 
-// {level} = battery percentage rounded to 10; for {cpu}, {volume}, {signal} see main.cpp.
-// Icons are looked up in your theme; built-in drawings are the fallback.
+// {level} is the battery percentage rounded to 10. See main.cpp for {cpu}, {volume} and {signal}.
+// Icons come from your theme, with built-in drawings as the fallback.
 static const std::pair<const char*, const char*> ICONS[] = {
     {"cpu", "indicator-cpufreq{cpu},cpu-symbolic"}, // {cpu}: "", -25, -50, -75, -100 depending on load
     {"memory", "ram-symbolic,memory-symbolic"},
@@ -79,6 +79,7 @@ Config Config::load(const std::string& path) {
     addI("bar:interval", c.interval);
     addI("bar:persistent_workspaces", c.persistentWorkspaces);
     addI("bar:follow_accent", 1);
+    addI("bar:glass", 1);
     addS("bar:font", c.font);
     addS("tray:icon_theme", "");
     addS("audio:mixer", c.mixer);
@@ -89,7 +90,7 @@ Config Config::load(const std::string& path) {
     const std::pair<const char*, uint32_t*> colors[] = {
         {"color:background", &c.background}, {"color:foreground", &c.foreground}, {"color:muted", &c.muted},
         {"color:accent", &c.accent},         {"color:accent2", &c.accent2},       {"color:urgent", &c.urgent},
-        {"color:on_accent", &c.onAccent}};
+        {"color:on_accent", &c.onAccent}, {"color:glass", &c.glassTint}};
     for (auto& [name, ptr] : colors)
         addI(name, *ptr);
     for (auto& [k, v] : FORMATS)
@@ -116,6 +117,7 @@ Config Config::load(const std::string& path) {
     c.interval             = clamp(getI("bar:interval"), 1, 60);
     c.persistentWorkspaces = clamp(getI("bar:persistent_workspaces"), 0, 20);
     c.followAccent         = getI("bar:follow_accent");
+    c.glass                = getI("bar:glass");
     c.font                 = getS("bar:font");
     c.iconTheme            = getS("tray:icon_theme");
     c.mixer                = getS("audio:mixer");
