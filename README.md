@@ -6,6 +6,7 @@ A small status bar for [Hyprland](https://github.com/hyprwm/Hyprland), written i
 
 - Liquid glass theme for the bar, menus, panels and notifications
 - Application icon next to the window title
+- Flowing border in your Hyprland border colors while the pointer is over the bar
 - Workspaces (including named, special, persistent and urgent), submap and window title
 - Clock (click for the long format), CPU, memory, battery and brightness
 - Volume with a panel for speaker and microphone, via PulseAudio or `pipewire-pulse`
@@ -79,6 +80,8 @@ color {
     glass = rgba(10172266)      # last two digits set opacity
 }
 ```
+
+While the pointer is over the bar, the colors of `general:col.active_border` flow around its edge. Set `hover_border = 0` in the `bar` block to turn this off.
 
 The title icon comes from the application's `.desktop` file and your icon theme.
 

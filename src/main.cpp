@@ -4,6 +4,7 @@
 #include "notify.hpp"
 #include "wayland.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cerrno>
 #include <cmath>
 #include <csignal>
@@ -166,8 +167,12 @@ int main(int argc, char** argv) {
     };
     bool    clockAlt = false;
 
+    std::string glowOutput; // monitor whose bar is glowing
+    double      glow = 0;
     wl.draw = [&](cairo_t* cr, int w, int h, const std::string& output) {
-        return drawBar(cr, w, h, output, {config, hypr.state, sys.info, audio.volume(), audio.muted(), clockAlt, tray.items, notes.silent(), wifi, themeIcon, appIcon});
+        return drawBar(cr, w, h, output, {config, hypr.state, sys.info, audio.volume(), audio.muted(), clockAlt, tray.items, notes.silent(), wifi, themeIcon, appIcon,
+                                        output == glowOutput ? glow : 0,
+                                        std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() * 220});
     };
     wl.drawMenu = [&](cairo_t* cr, int w, int h) {
         const auto&  g   = wl.geometry;
@@ -422,6 +427,26 @@ int main(int argc, char** argv) {
     const itimerspec spec{{1, 0}, {1, 0}};
     timerfd_settime(timer, 0, &spec, nullptr);
 
+    // The animation timer runs only while the bar is hovered or the border is fading.
+    const int  glowTimer = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC);
+    bool       animating = false;
+    auto       hoveredBar = [&]() -> std::string {
+        const Output* o = wl.hovered;
+        return config.hoverBorder && o && !o->isMenu && !o->isPopup ? o->name : "";
+    };
+    auto setAnimating = [&](bool on) {
+        if (on == animating)
+            return;
+        animating = on;
+        const itimerspec frame = on ? itimerspec{{0, 33000000}, {0, 1}} : itimerspec{};
+        timerfd_settime(glowTimer, 0, &frame, nullptr);
+    };
+    auto renderGlow = [&] {
+        for (auto& o : wl.outputs)
+            if (o->name == glowOutput)
+                wl.render(*o);
+    };
+
     std::string lastClock;
     uint64_t    ticks = 0;
     bool        running = true;
@@ -452,6 +477,8 @@ int main(int argc, char** argv) {
             wl.redraw();
         if (notes.process())
             syncPopups();
+        if (!hoveredBar().empty())
+            setAnimating(true);
         while (wl_display_prepare_read(wl.display) != 0)
             wl_display_dispatch_pending(wl.display);
         for (auto& o : wl.outputs)
@@ -472,8 +499,9 @@ int main(int argc, char** argv) {
                         {sigFd, POLLIN, 0},
                         {tray.fd(), POLLIN, 0},
                         {notes.fd(), POLLIN, 0},
-                        {wifi.fd(), POLLIN, 0}};
-        if (poll(fds, 8, -1) < 0) {
+                        {wifi.fd(), POLLIN, 0},
+                        {glowTimer, POLLIN, 0}};
+        if (poll(fds, 9, -1) < 0) {
             wl_display_cancel_read(wl.display);
             if (errno == EINTR)
                 continue;
@@ -505,6 +533,18 @@ int main(int argc, char** argv) {
             }
         }
         uint64_t n;
+        if (fds[8].revents && read(glowTimer, &n, sizeof(n)) == sizeof(n)) {
+            const std::string target = hoveredBar();
+            if (!target.empty() && target != glowOutput) { // moved to another monitor
+                glow = 0;
+                renderGlow();
+                glowOutput = target;
+            }
+            glow = std::clamp(glow + (target.empty() ? -0.12 : 0.2), 0.0, 1.0);
+            renderGlow();
+            if (target.empty() && glow <= 0)
+                setAnimating(false);
+        }
         if (fds[2].revents && read(timer, &n, sizeof(n)) == sizeof(n)) {
             if (menu.wifi && ticks % 10 == 9)
                 wifi.scan(); // keep the list fresh while the panel is open
@@ -535,6 +575,7 @@ int main(int argc, char** argv) {
             wl.redraw();
     }
     close(timer);
+    close(glowTimer);
     close(sigFd);
     return 0;
 }

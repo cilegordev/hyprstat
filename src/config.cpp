@@ -80,6 +80,7 @@ Config Config::load(const std::string& path) {
     addI("bar:persistent_workspaces", c.persistentWorkspaces);
     addI("bar:follow_accent", 1);
     addI("bar:glass", 1);
+    addI("bar:hover_border", 1);
     addS("bar:font", c.font);
     addS("tray:icon_theme", "");
     addS("audio:mixer", c.mixer);
@@ -118,6 +119,7 @@ Config Config::load(const std::string& path) {
     c.persistentWorkspaces = clamp(getI("bar:persistent_workspaces"), 0, 20);
     c.followAccent         = getI("bar:follow_accent");
     c.glass                = getI("bar:glass");
+    c.hoverBorder          = getI("bar:hover_border");
     c.font                 = getS("bar:font");
     c.iconTheme            = getS("tray:icon_theme");
     c.mixer                = getS("audio:mixer");

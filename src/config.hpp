@@ -17,6 +17,7 @@ struct Config {
     bool     followAccent = true;    // follow general:col.active_border
     bool     glass        = true;       // liquid glass theme
     uint32_t glassTint    = 0x66101722; // bar glass color, menus use a denser version
+    bool     hoverBorder  = true;       // flowing border while the pointer is over the bar
     std::string font = "DejaVu Sans 10";
 
     uint32_t background = 0xe6151a21, foreground = 0xffe6e9ef, muted = 0xff6b7385;

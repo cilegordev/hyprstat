@@ -30,6 +30,7 @@ struct BarData {
     std::function<Icon(const std::string& kind, int level, bool& symbolic, std::array<double, 4>& ink)> icon;
     // Application icon for a window class, null when not found.
     std::function<Icon(const std::string& windowClass)> appIcon;
+    double glow = 0, glowShift = 0; // flowing border: strength 0..1 and pixel offset
 };
 
 // ink != nullptr: scale the icon so its visible part (the ink box, 4 values) fills `size`, then center it.

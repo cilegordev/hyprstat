@@ -318,6 +318,11 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
     drawGroup(c.center, centerStart, rightStart);
     drawGroup(c.right, rightStart, width);
 
+    if (d.glow > 0) {
+        const auto colors = follow && !h.style.borderColors.empty() ? h.style.borderColors : std::vector<uint32_t>{accent, accent2};
+        paintFlowBorder(cr, width, height, radius, colors, d.glowShift, d.glow);
+    }
+
     g_object_unref(layout);
     return hits;
 }

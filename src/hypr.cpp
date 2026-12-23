@@ -191,6 +191,7 @@ void Hypr::refreshStyle() {
             s.hasAccent = true;
             s.accent    = colors.front() | 0xff000000;
             s.accent2   = colors.back() | 0xff000000;
+            s.borderColors = colors;
         }
     }
 }

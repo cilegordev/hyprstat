@@ -19,6 +19,7 @@ struct Monitor {
 struct HyprStyle {
     bool     hasAccent = false;
     uint32_t accent = 0, accent2 = 0;
+    std::vector<uint32_t> borderColors; // every col.active_border color
     int      rounding = 0, gapTop = 8, gapRight = 8, gapBottom = 8, gapLeft = 8;
 };
 struct HyprState {
