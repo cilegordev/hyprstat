@@ -15,6 +15,7 @@ class System {
     void       update();
     void       updateBrightness();
     void       changeBrightness(int deltaPercent);
+    void       setBrightness(int percent);
     SystemInfo info;
 
   private:

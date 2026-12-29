@@ -93,13 +93,18 @@ void System::updateBrightness() {
 }
 
 void System::changeBrightness(int delta) {
+    updateBrightness();
+    if (info.brightness >= 0)
+        setBrightness(info.brightness + delta);
+}
+
+void System::setBrightness(int percent) {
     if (m_backlight.empty())
         return;
     const long max = readLong("/sys/class/backlight/" + m_backlight + "/max_brightness");
-    updateBrightness();
-    if (max <= 0 || info.brightness < 0)
+    if (max <= 0)
         return;
-    const int      pct = std::clamp(info.brightness + delta, 1, 100); // never turn the screen completely black
+    const int      pct = std::clamp(percent, 1, 100); // never turn the screen completely black
     const uint32_t raw = std::max(1L, max * pct / 100);
     if (!m_bus && sd_bus_open_system(&m_bus) < 0)
         return;

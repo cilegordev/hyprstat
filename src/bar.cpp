@@ -134,8 +134,9 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
         if (m == "battery") {
             if (d.sys.battery < 0) // PC without a battery: power icon only
                 return {"", c.foreground, Action::None, "power"};
+            const Action open = d.sys.brightness >= 0 ? Action::BatteryPanel : Action::None; // click opens the brightness panel
             return {pct(d.sys.charging ? "battery_charging" : "battery", d.sys.battery),
-                    !d.sys.charging && d.sys.battery <= 15 ? c.urgent : c.foreground, Action::None,
+                    !d.sys.charging && d.sys.battery <= 15 ? c.urgent : c.foreground, open,
                     d.sys.charging ? "battery_charging" : "battery", d.sys.battery};
         }
         if (m == "wifi" && d.wifi.available) {

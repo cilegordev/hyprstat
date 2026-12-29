@@ -112,3 +112,71 @@ std::vector<Hit> drawAudioPanel(cairo_t* cr, int width, int height, const Config
     hits.push_back({0, (double)width, Action::MenuClose, "", 0, 1e9});
     return hits;
 }
+
+std::vector<Hit> drawBrightnessPanel(cairo_t* cr, int width, const Config& c, const HyprStyle& style, const MenuState& m, int percent,
+                                     const AudioView& a, double atY, bool above) {
+    auto color = [&](uint32_t v) {
+        cairo_set_source_rgba(cr, ((v >> 16) & 0xff) / 255.0, ((v >> 8) & 0xff) / 255.0, (v & 0xff) / 255.0, ((v >> 24) & 0xff) / 255.0);
+    };
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0);
+    cairo_paint(cr);
+    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+
+    const double   W = 280, H = 56, mid0 = H / 2;
+    const double   x      = std::clamp(m.anchor - W / 2, 8.0, std::max(8.0, width - W - 8));
+    const double   top    = above ? atY - H : atY;
+    const double   mid    = top + mid0;
+    const double   r      = c.rounding >= 0 ? c.rounding : style.rounding;
+    const uint32_t accent = c.followAccent && style.hasAccent ? style.accent : c.accent;
+
+    if (c.glass)
+        paintGlass(cr, x, top, W, H, std::max<double>(r, 14), (c.glassTint & 0x00ffffff) | 0xb8000000);
+    else {
+        glassPath(cr, x, top, W, H, r);
+        color(c.background | 0xf4000000);
+        cairo_fill_preserve(cr);
+        color(accent);
+        cairo_set_line_width(cr, 1);
+        cairo_stroke(cr);
+    }
+
+    const std::string     kind = percent < 34 ? "brightness_low" : percent < 67 ? "brightness_medium" : "brightness_high";
+    bool                  symbolic = false;
+    std::array<double, 4> ink{};
+    if (const Icon themed = a.icon(kind, percent, symbolic, ink))
+        paintIcon(cr, themed.get(), x + 14, mid - 9, 18, c.foreground, symbolic, ink[2] > ink[0] ? ink.data() : nullptr);
+    else { // theme has no icon: draw a simple dot
+        color(c.foreground);
+        cairo_arc(cr, x + 23, mid, percent < 34 ? 3 : percent < 67 ? 4.5 : 6, 0, 2 * M_PI);
+        cairo_fill(cr);
+    }
+
+    const double tx = x + 44, tw = W - 44 - 62, pos = tx + tw * std::clamp(percent, 0, 100) / 100.0;
+    glassPath(cr, tx, mid - 2, tw, 4, 2);
+    color(c.muted);
+    cairo_fill(cr);
+    glassPath(cr, tx, mid - 2, pos - tx, 4, 2);
+    color(accent);
+    cairo_fill(cr);
+    cairo_arc(cr, pos, mid, 7, 0, 2 * M_PI);
+    color(c.foreground);
+    cairo_fill(cr);
+
+    PangoLayout*          layout = pango_cairo_create_layout(cr);
+    PangoFontDescription* font   = pango_font_description_from_string(c.font.c_str());
+    pango_layout_set_font_description(layout, font);
+    pango_font_description_free(font);
+    const std::string label = std::to_string(percent) + "%";
+    pango_layout_set_text(layout, label.c_str(), -1);
+    int lw, lh;
+    pango_layout_get_pixel_size(layout, &lw, &lh);
+    color(c.foreground);
+    cairo_move_to(cr, x + W - 14 - lw, std::floor(mid - lh / 2.0));
+    pango_cairo_show_layout(cr, layout);
+    g_object_unref(layout);
+
+    return {{tx - 8, tw + 16, Action::BrightnessSlider, "", top, H},
+            {x, W, Action::None, "", top, H},
+            {0, (double)width, Action::MenuClose, "", 0, 1e9}};
+}

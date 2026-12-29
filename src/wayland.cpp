@@ -327,7 +327,7 @@ static const wl_pointer_listener pointerListener = {
                 // copy: the handler may destroy the menu surface
                 const std::string name = w->hovered->name;
                 const Hit         hit  = w->hitAt(w->hovered, w->px, w->py);
-                if (button == BTN_LEFT && hit.action == Action::AudioSlider) {
+                if (button == BTN_LEFT && (hit.action == Action::AudioSlider || hit.action == Action::BrightnessSlider)) {
                     w->dragging = hit;
                     w->drag(hit, w->px);
                 } else

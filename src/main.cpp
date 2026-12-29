@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
         return out;
     };
     auto groupOf = [](const std::string& kind) -> std::string {
-        for (const char* g : {"volume", "battery", "notification", "microphone", "wifi"})
+        for (const char* g : {"volume", "battery", "notification", "microphone", "wifi", "brightness"})
             if (kind.starts_with(g))
                 return g;
         return kind;
@@ -179,6 +179,9 @@ int main(int argc, char** argv) {
         const double atY = g.atBottom ? h - g.bottom - g.height - 4 : g.top + g.height + 4;
         if (menu.wifi)
             return drawWifiPanel(cr, w, h, config, hypr.state.style, menu, wifi, atY, g.atBottom);
+        if (menu.light)
+            return drawBrightnessPanel(cr, w, config, hypr.state.style, menu, std::max(sys.info.brightness, 0),
+                                       {0, 0, false, false, false, themeIcon}, atY, g.atBottom);
         if (menu.audio)
             return drawAudioPanel(cr, w, h, config, hypr.state.style, menu,
                                   {audio.volume(), audio.mic(), audio.muted(), audio.micMuted(), hasCommand(config.mixer), themeIcon}, atY,
@@ -262,7 +265,11 @@ int main(int argc, char** argv) {
         return true;
     };
     wl.drag = [&](const Hit& hit, double x) { // the hit area extends 8px past each end of the slider
-        audio.set((int)std::lround((x - hit.x - 8) / (hit.w - 16) * 100), hit.arg == "in");
+        const int pct = (int)std::lround((x - hit.x - 8) / (hit.w - 16) * 100);
+        if (hit.action == Action::BrightnessSlider)
+            sys.setBrightness(pct);
+        else
+            audio.set(pct, hit.arg == "in");
         wl.redraw();
     };
     wl.click = [&](const std::string& output, const Hit& hit, uint32_t button) {
@@ -346,6 +353,18 @@ int main(int argc, char** argv) {
                 hypr.request("dispatch exec " + config.mixer);
                 wl.closeMenu();
                 return;
+            case Action::BatteryPanel:
+                if (button != BTN_LEFT)
+                    return;
+                if (menu.light)
+                    wl.closeMenu();
+                else {
+                    sys.updateBrightness();
+                    wl.openMenu(output);
+                    menu.light  = true;
+                    menu.anchor = hit.x + hit.w / 2 + wl.geometry.left;
+                }
+                return;
             case Action::Volume:
                 if (button != BTN_LEFT) // middle/right click = quick mute
                     audio.toggleMute();
@@ -374,7 +393,12 @@ int main(int argc, char** argv) {
     };
     wl.scroll = [&](const std::string& output, const Hit& hit, int step) {
         if (wl.menu) {
-            if (menu.audio) {
+            if (menu.light) {
+                if (hit.action == Action::BrightnessSlider) {
+                    sys.changeBrightness(-step * 5);
+                    wl.redraw();
+                }
+            } else if (menu.audio) {
                 if (hit.action == Action::AudioSlider) {
                     audio.change(-step * 5, hit.arg == "in");
                     wl.redraw();
@@ -447,13 +471,17 @@ int main(int argc, char** argv) {
                 wl.render(*o);
     };
 
+    // While the brightness panel is open, follow changes made with the keyboard keys.
+    const int lightTimer = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC);
+    bool      watching   = false;
+
     std::string lastClock;
     uint64_t    ticks = 0;
     bool        running = true;
     while (running) {
         // Process DBus before sleeping (synchronous calls can leave queued messages).
         bool dirty = tray.process();
-        if (tray.takeMenuChanged() && wl.menu && !menu.audio && !menu.wifi) { // the tray menu changed while open
+        if (tray.takeMenuChanged() && wl.menu && !menu.audio && !menu.wifi && !menu.light) { // the tray menu changed while open
             if (tray.loadMenu(menu.key, menu.root, false))
                 dirty = true;
             else
@@ -477,6 +505,11 @@ int main(int argc, char** argv) {
             wl.redraw();
         if (notes.process())
             syncPopups();
+        if (const bool want = wl.menu && menu.light; want != watching) {
+            watching = want;
+            const itimerspec every = want ? itimerspec{{0, 100000000}, {0, 100000000}} : itimerspec{};
+            timerfd_settime(lightTimer, 0, &every, nullptr);
+        }
         if (!hoveredBar().empty())
             setAnimating(true);
         while (wl_display_prepare_read(wl.display) != 0)
@@ -500,8 +533,9 @@ int main(int argc, char** argv) {
                         {tray.fd(), POLLIN, 0},
                         {notes.fd(), POLLIN, 0},
                         {wifi.fd(), POLLIN, 0},
-                        {glowTimer, POLLIN, 0}};
-        if (poll(fds, 9, -1) < 0) {
+                        {glowTimer, POLLIN, 0},
+                        {lightTimer, POLLIN, 0}};
+        if (poll(fds, 10, -1) < 0) {
             wl_display_cancel_read(wl.display);
             if (errno == EINTR)
                 continue;
@@ -533,6 +567,12 @@ int main(int argc, char** argv) {
             }
         }
         uint64_t n;
+        if (fds[9].revents && read(lightTimer, &n, sizeof(n)) == sizeof(n)) {
+            const int before = sys.info.brightness;
+            sys.updateBrightness();
+            if (before != sys.info.brightness)
+                wl.redraw();
+        }
         if (fds[8].revents && read(glowTimer, &n, sizeof(n)) == sizeof(n)) {
             const std::string target = hoveredBar();
             if (!target.empty() && target != glowOutput) { // moved to another monitor
@@ -576,6 +616,7 @@ int main(int argc, char** argv) {
     }
     close(timer);
     close(glowTimer);
+    close(lightTimer);
     close(sigFd);
     return 0;
 }
