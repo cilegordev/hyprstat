@@ -16,6 +16,7 @@
 #include <sstream>
 #include <sys/signalfd.h>
 #include <sys/timerfd.h>
+#include "recorder.hpp"
 #include <unistd.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -384,6 +385,11 @@ int main(int argc, char** argv) {
             case Action::Workspace: hypr.dispatch("workspace " + hit.arg, output); break;
             case Action::Special: hypr.dispatch("togglespecialworkspace " + hit.arg, output); break;
             case Action::Layout: hypr.request("switchxkblayout " + hypr.state.keyboard + " next"); break;
+            case Action::RecPause:
+            case Action::RecStop:
+                if (const Recorder r = Recorder::read(); r.pid)
+                    kill(r.pid, hit.action == Action::RecPause ? SIGUSR1 : SIGTERM);
+                break;
             case Action::Clock:
                 clockAlt = !clockAlt;
                 wl.redraw();
@@ -596,6 +602,11 @@ int main(int argc, char** argv) {
                 dirty |= !(before == sys.info);
                 audio.start(); // reconnect if the audio server went away
             }
+            static std::string lastRec;
+            const Recorder     r   = Recorder::read();
+            const std::string  cur = r.pid ? r.time + (r.paused ? "p" : "") : "";
+            dirty |= cur != lastRec;
+            lastRec = cur;
             const std::string now = clockText(config, clockAlt);
             dirty |= now != lastClock;
             lastClock = now;

@@ -9,7 +9,8 @@
 #include <functional>
 
 enum class Action { None, Workspace, Special, Layout, Volume, Brightness, Clock, Tray, MenuEntry, MenuSub, MenuBack, MenuClose, Notification, AudioSlider, AudioMute, AudioMixer,
-                    BatteryPanel, BrightnessSlider, Wifi, WifiPower, WifiNetwork, WifiForget, WifiHidden, WifiSubmit, WifiCancel, WifiReveal };
+                    BatteryPanel, BrightnessSlider, Wifi, WifiPower, WifiNetwork, WifiForget, WifiHidden, WifiSubmit, WifiCancel, WifiReveal,
+                    RecPause, RecStop };
 struct Hit {
     double      x = 0, w = 0;
     Action      action = Action::None;

@@ -1,5 +1,6 @@
 #include "bar.hpp"
 #include "glass.hpp"
+#include "recorder.hpp"
 #include <algorithm>
 #include <cmath>
 #include <ctime>
@@ -244,6 +245,38 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
         return x > start ? x - start - 8 : 0;
     };
 
+    // Indikator hyprrec: hanya muncul saat merekam.
+    const Recorder rec = Recorder::read();
+    auto recorder = [&](double x, bool paint) -> double {
+        const std::string label = (rec.paused ? "JEDA " : "REC ") + rec.time;
+        const double tw = p.measure(label), btn = pillH, w = 8 + tw + 8 + btn * 2;
+        if (!paint)
+            return w;
+        p.rounded(x, 4, w, pillH, pillR);
+        p.color(rec.paused ? 0xff6b5a20 : 0xffa8242c);
+        cairo_fill(cr);
+        p.text(label, x + 8, 0xffffffff);
+        const double s = pillH * 0.4, top = 4 + (pillH - s) / 2;
+        double       bx = x + 16 + tw;
+        p.color(0xffffffff);
+        if (rec.paused) { // ikon lanjutkan
+            cairo_move_to(cr, bx + (btn - s) / 2, top);
+            cairo_line_to(cr, bx + (btn + s) / 2, top + s / 2);
+            cairo_line_to(cr, bx + (btn - s) / 2, top + s);
+            cairo_close_path(cr);
+        } else { // ikon jeda
+            cairo_rectangle(cr, bx + (btn - s) / 2, top, s * 0.35, s);
+            cairo_rectangle(cr, bx + (btn - s) / 2 + s * 0.65, top, s * 0.35, s);
+        }
+        cairo_fill(cr);
+        hits.push_back({bx, btn, Action::RecPause, ""});
+        bx += btn;
+        cairo_rectangle(cr, bx + (btn - s) / 2, top, s, s); // ikon stop
+        cairo_fill(cr);
+        hits.push_back({bx, btn, Action::RecStop, ""});
+        return w;
+    };
+
     auto itemWidth = [&](const Item& it) {
         const double text = it.text.empty() ? 0 : p.measure(it.text);
         return it.icon.empty() ? text : iconSize + (text > 0 ? 6 + text : 0);
@@ -271,7 +304,7 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
     auto groupWidth = [&](const std::vector<std::string>& mods) {
         double total = 0;
         for (auto& m : mods) {
-            const double w = m == "workspaces" ? workspaces(0, false) : m == "tray" ? tray(0, false) : itemWidth(item(m));
+            const double w = m == "workspaces" ? workspaces(0, false) : m == "tray" ? tray(0, false) : m == "recorder" ? recorder(0, false) : itemWidth(item(m));
             if (w > 0)
                 total += w + (total > 0 ? pad * 1.6 : 0);
         }
@@ -279,7 +312,10 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
     };
 
     // Measure right and center first. Left and title get the remaining space.
-    const double rightW = groupWidth(c.right), centerW = groupWidth(c.center);
+    auto right = c.right;
+    if (rec.pid)
+        right.insert(right.begin(), "recorder");
+    const double rightW = groupWidth(right), centerW = groupWidth(c.center);
     const double rightStart = width - pad - rightW;
     const double centerStart = centerW > 0 ? std::max(0.0, std::min((width - centerW) / 2.0, rightStart - pad - centerW)) : rightStart;
 
@@ -312,6 +348,8 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
                     p.text(title, x + lead, c.foreground, room);
                     x += lead + p.measure(title, room) + pad * 1.6;
                 }
+            } else if (m == "recorder") {
+                x += recorder(x, true) + pad * 1.6;
             } else {
                 const Item it = item(m);
                 const double w = itemWidth(it);
@@ -324,7 +362,7 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
     };
     drawGroup(c.left, c.left.empty() || c.left.front() != "workspaces" ? pad : 4, centerStart);
     drawGroup(c.center, centerStart, rightStart);
-    drawGroup(c.right, rightStart, width);
+    drawGroup(right, rightStart, width);
 
     if (d.glow > 0) {
         const auto colors = follow && !h.style.borderColors.empty() ? h.style.borderColors : std::vector<uint32_t>{accent, accent2};
