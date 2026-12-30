@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
         return out;
     };
     auto groupOf = [](const std::string& kind) -> std::string {
-        for (const char* g : {"volume", "battery", "notification", "microphone", "wifi", "brightness"})
+        for (const char* g : {"volume", "battery", "notification", "microphone", "wifi", "brightness", "net"})
             if (kind.starts_with(g))
                 return g;
         return kind;

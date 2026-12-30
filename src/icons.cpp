@@ -62,6 +62,31 @@ void drawFallbackIcon(cairo_t* cr, const std::string& kind, double x, double y, 
         line(5.5, 14.5, 10.5, 14.5);
         if (kind == "microphone_muted")
             line(2, 2, 14, 14);
+    } else if (kind == "net_usb") { // USB trident
+        line(8, 3, 8, 13);
+        line(6, 5, 8, 2);
+        line(10, 5, 8, 2);
+        line(8, 11, 4, 8.5);
+        line(4, 8.5, 4, 6.5);
+        line(8, 9, 12, 7);
+        line(12, 7, 12, 5);
+        cairo_arc(cr, 8, 13.5, 1.6, 0, 2 * M_PI);
+        cairo_fill(cr);
+        cairo_arc(cr, 4, 5.8, 1.3, 0, 2 * M_PI);
+        cairo_fill(cr);
+        cairo_rectangle(cr, 10.8, 3, 2.4, 2.4);
+        cairo_fill(cr);
+    } else if (kind == "net_ethernet" || kind == "net_offline") { // three network boxes
+        cairo_rectangle(cr, 5.5, 1.5, 5, 4);
+        cairo_rectangle(cr, 1, 10.5, 5, 4);
+        cairo_rectangle(cr, 10, 10.5, 5, 4);
+        cairo_stroke(cr);
+        line(8, 5.5, 8, 8);
+        line(3.5, 8, 12.5, 8);
+        line(3.5, 8, 3.5, 10.5);
+        line(12.5, 8, 12.5, 10.5);
+        if (kind == "net_offline")
+            line(1.5, 1.5, 14.5, 14.5);
     } else if (kind == "wifi" || kind == "wifi_off") { // level 0..4 = number of lit arcs
         double cr_, cg, cb, ca = 1;
         cairo_pattern_get_rgba(cairo_get_source(cr), &cr_, &cg, &cb, &ca);

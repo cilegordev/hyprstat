@@ -139,7 +139,14 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
                     !d.sys.charging && d.sys.battery <= 15 ? c.urgent : c.foreground, open,
                     d.sys.charging ? "battery_charging" : "battery", d.sys.battery};
         }
-        if (m == "wifi" && d.wifi.available) {
+        if (m == "wifi") { // one connection icon: USB, LAN, Wi-Fi or no network
+            const Action panel = d.wifi.available ? Action::Wifi : Action::None;
+            if (!d.sys.iface.empty() && !d.sys.wireless)
+                return {"", c.foreground, panel, d.sys.tether ? "net_usb" : "net_ethernet"};
+            if (d.sys.iface.empty() && (!d.wifi.available || d.wifi.powered))
+                return {"", c.foreground, panel, "net_offline"};
+            if (!d.wifi.available) // connected over Wi-Fi without iwd
+                return {"", c.foreground, panel, "wifi", 4};
             const bool on  = d.wifi.powered;
             const bool up  = on && !d.wifi.connected.empty();
             return {"", up ? c.foreground : c.muted, Action::Wifi, !on ? "wifi_off" : "wifi", up ? d.wifi.level : 0};

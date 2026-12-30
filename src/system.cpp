@@ -73,6 +73,34 @@ void System::update() {
         }
         info.battery = count ? sum / count : -1;
     }
+    { // Connection type: the interface that holds the IPv4 default route with the lowest metric
+        std::error_code ec;
+        std::ifstream   f("/proc/net/route");
+        std::string     line;
+        std::getline(f, line);
+        info.iface.clear();
+        long best         = -1;
+        bool bestPhysical = false; // real adapters win over VPN and bridge interfaces
+        while (std::getline(f, line)) {
+            char     name[64];
+            unsigned dest, gw, flags;
+            int      ref, use;
+            long     metric;
+            if (sscanf(line.c_str(), "%63s %x %x %x %d %d %ld", name, &dest, &gw, &flags, &ref, &use, &metric) != 7 || dest != 0)
+                continue;
+            const bool physical = fs::exists("/sys/class/net/" + std::string(name) + "/device", ec);
+            if (best < 0 || (physical && !bestPhysical) || (physical == bestPhysical && metric < best)) {
+                best         = metric;
+                bestPhysical = physical;
+                info.iface   = name;
+            }
+        }
+        const std::string dir = "/sys/class/net/" + info.iface;
+        info.wireless = !info.iface.empty() && (fs::exists(dir + "/wireless", ec) || fs::exists(dir + "/phy80211", ec));
+        // Tethering: a usbN name, or a driver used by phones (rndis for Android, ipheth for iPhone).
+        const auto driver = fs::read_symlink(dir + "/device/driver", ec).filename().string();
+        info.tether       = !info.iface.empty() && (info.iface.starts_with("usb") || driver == "rndis_host" || driver == "ipheth");
+    }
     updateBrightness();
 }
 

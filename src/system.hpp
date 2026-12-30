@@ -4,7 +4,8 @@
 struct SystemInfo {
     int         cpu = 0, memory = 0;
     int         battery = -1, brightness = -1; // -1 = not available, module is hidden
-    bool        charging = false;
+    bool        charging = false, wireless = false, tether = false; // tether is internet from a phone over USB
+    std::string iface;                                             // empty when there is no default route
 
     bool operator==(const SystemInfo&) const = default;
 };
