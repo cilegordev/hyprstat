@@ -6,9 +6,9 @@
 #include <fstream>
 #include <string>
 
-// Status hyprrec: $XDG_RUNTIME_DIR/hyprrec.state berisi "pid detik_terkumpul sejak" (sejak=0: jeda)
+// hyprrec status: $XDG_RUNTIME_DIR/hyprrec.state holds "pid seconds since" (since = 0: paused)
 struct Recorder {
-    pid_t       pid    = 0; // 0 = tidak merekam
+    pid_t       pid    = 0; // 0 = not recording
     bool        paused = false;
     std::string time;
 
@@ -23,7 +23,7 @@ struct Recorder {
         std::string   part, cmd;
         while (std::getline(p, part, '\0'))
             cmd += part + " ";
-        if (cmd.find("hyprrec") == std::string::npos) // file status basi
+        if (cmd.find("hyprrec") == std::string::npos) // stale state file
             return r;
         r.pid    = pid;
         r.paused = since == 0;

@@ -245,10 +245,10 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
         return x > start ? x - start - 8 : 0;
     };
 
-    // Indikator hyprrec: hanya muncul saat merekam.
+    // hyprrec indicator, shown only while recording.
     const Recorder rec = Recorder::read();
     auto recorder = [&](double x, bool paint) -> double {
-        const std::string label = (rec.paused ? "JEDA " : "REC ") + rec.time;
+        const std::string label = (rec.paused ? "PAUSE " : "REC ") + rec.time;
         const double tw = p.measure(label), btn = pillH, w = 8 + tw + 8 + btn * 2;
         if (!paint)
             return w;
@@ -259,19 +259,19 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
         const double s = pillH * 0.4, top = 4 + (pillH - s) / 2;
         double       bx = x + 16 + tw;
         p.color(0xffffffff);
-        if (rec.paused) { // ikon lanjutkan
+        if (rec.paused) { // resume icon
             cairo_move_to(cr, bx + (btn - s) / 2, top);
             cairo_line_to(cr, bx + (btn + s) / 2, top + s / 2);
             cairo_line_to(cr, bx + (btn - s) / 2, top + s);
             cairo_close_path(cr);
-        } else { // ikon jeda
+        } else { // pause icon
             cairo_rectangle(cr, bx + (btn - s) / 2, top, s * 0.35, s);
             cairo_rectangle(cr, bx + (btn - s) / 2 + s * 0.65, top, s * 0.35, s);
         }
         cairo_fill(cr);
         hits.push_back({bx, btn, Action::RecPause, ""});
         bx += btn;
-        cairo_rectangle(cr, bx + (btn - s) / 2, top, s, s); // ikon stop
+        cairo_rectangle(cr, bx + (btn - s) / 2, top, s, s); // stop icon
         cairo_fill(cr);
         hits.push_back({bx, btn, Action::RecStop, ""});
         return w;

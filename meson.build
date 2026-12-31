@@ -1,5 +1,5 @@
 project('hyprstat', 'c', 'cpp',
-  version: '0.10.0',
+  version: '0.10.2',
   meson_version: '>=1.0.0',
   default_options: ['cpp_std=c++20', 'buildtype=release', 'warning_level=2'])
 

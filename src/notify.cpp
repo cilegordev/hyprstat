@@ -205,16 +205,78 @@ void Notifications::toggleSilent() {
 }
 
 // ---------- popup ----------
-static const int POPUP_W = 340, GAP = 8;
+static const int POPUP_W = 340, GAP = 8, PAD_X = 14, PAD_Y = 11, SPACING = 4, MIN_H = 40;
+// Upper bounds, so that a very long message cannot cover the whole screen.
+static const int SUMMARY_LINES = 3, BODY_LINES = 10;
 
-static int popupHeight(const Notification& n) {
-    return n.body.empty() ? 40 : 78;
-}
+namespace {
+// Measures and draws the popup texts, so the surface size and the drawing always agree.
+struct PopupText {
+    PangoLayout*          layout;
+    PangoFontDescription *font, *bold;
 
-std::pair<int, int> popupSize(const Config&, const std::deque<Notification>& list) {
-    int h = 0;
-    for (auto& n : list)
-        h += popupHeight(n) + GAP;
+    PopupText(cairo_t* cr, const Config& c) : layout(pango_cairo_create_layout(cr)) {
+        // unhinted metrics: lines wrap the same way at every output scale
+        cairo_font_options_t* options = cairo_font_options_create();
+        cairo_font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+        pango_cairo_context_set_font_options(pango_layout_get_context(layout), options);
+        cairo_font_options_destroy(options);
+        pango_layout_context_changed(layout);
+        font = pango_font_description_from_string(c.font.c_str());
+        bold = pango_font_description_copy(font);
+        pango_font_description_set_weight(bold, PANGO_WEIGHT_BOLD);
+        pango_layout_set_width(layout, (POPUP_W - 2 * PAD_X) * PANGO_SCALE);
+        pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR);
+    }
+    ~PopupText() {
+        pango_font_description_free(font);
+        pango_font_description_free(bold);
+        g_object_unref(layout);
+    }
+
+    // Lays out at most maxLines lines (ellipsized beyond that) and returns the height in pixels.
+    int set(const std::string& s, const PangoFontDescription* f, int maxLines) {
+        const auto end = s.find_last_not_of(" \t\r\n");
+        pango_layout_set_font_description(layout, f);
+        pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_NONE);
+        pango_layout_set_height(layout, -1);
+        pango_layout_set_text(layout, s.c_str(), end == std::string::npos ? 0 : (int)end + 1);
+        if (pango_layout_get_line_count(layout) > maxLines) {
+            // A negative height would count lines per paragraph, so limit the total height instead.
+            PangoLayoutIter* it = pango_layout_get_iter(layout);
+            for (int i = 1; i < maxLines; ++i)
+                pango_layout_iter_next_line(it);
+            PangoRectangle last;
+            pango_layout_iter_get_line_extents(it, nullptr, &last);
+            pango_layout_iter_free(it);
+            pango_layout_set_height(layout, last.y + last.height);
+            pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
+        }
+        int h = 0;
+        pango_layout_get_pixel_size(layout, nullptr, &h);
+        return h;
+    }
+
+    int height(const Notification& n) {
+        int h = 2 * PAD_Y + set(n.summary, bold, SUMMARY_LINES);
+        if (!n.body.empty())
+            h += SPACING + set(n.body, font, BODY_LINES);
+        return std::max(MIN_H, h);
+    }
+};
+} // namespace
+
+std::pair<int, int> popupSize(const Config& c, const std::deque<Notification>& list) {
+    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+    cairo_t*         cr      = cairo_create(surface);
+    int              h       = 0;
+    {
+        PopupText text(cr, c);
+        for (auto& n : list)
+            h += text.height(n) + GAP;
+    }
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
     return {POPUP_W, std::max(1, h - GAP)};
 }
 
@@ -228,20 +290,14 @@ std::vector<Hit> drawPopups(cairo_t* cr, int width, int, const Config& c, const 
     cairo_paint(cr);
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 
-    PangoLayout*          layout = pango_cairo_create_layout(cr);
-    PangoFontDescription* font   = pango_font_description_from_string(c.font.c_str());
-    PangoFontDescription* bold   = pango_font_description_copy(font);
-    pango_font_description_set_weight(bold, PANGO_WEIGHT_BOLD);
-    pango_layout_set_width(layout, (width - 28) * PANGO_SCALE);
-    pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
-    pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR);
+    PopupText popup(cr, c);
 
     const double     r      = c.rounding >= 0 ? c.rounding : style.rounding;
     const uint32_t   accent = c.followAccent && style.hasAccent ? style.accent : c.accent;
     std::vector<Hit> hits;
     double           y = 0;
     for (auto& n : list) {
-        const double h = popupHeight(n);
+        const double h = popup.height(n);
         cairo_new_sub_path(cr);
         const double rr = std::min(r, h / 2), x0 = 0.5, y0 = y + 0.5, x1 = width - 0.5, y1 = y + h - 0.5;
         cairo_arc(cr, x1 - rr, y0 + rr, rr, -M_PI / 2, 0);
@@ -266,22 +322,18 @@ std::vector<Hit> drawPopups(cairo_t* cr, int width, int, const Config& c, const 
             cairo_stroke(cr);
         }
 
-        auto text = [&](const std::string& s, const PangoFontDescription* f, double ty, int lines, uint32_t col) {
-            pango_layout_set_font_description(layout, f);
-            pango_layout_set_height(layout, -lines);
-            pango_layout_set_text(layout, s.c_str(), -1);
-            color(col);
-            cairo_move_to(cr, 14, ty);
-            pango_cairo_show_layout(cr, layout);
+        auto text = [&](const std::string& t, const PangoFontDescription* f, double ty, int lines) {
+            const int th = popup.set(t, f, lines);
+            color(c.foreground);
+            cairo_move_to(cr, PAD_X, ty);
+            pango_cairo_show_layout(cr, popup.layout);
+            return th;
         };
-        text(n.summary, bold, y + 11, 1, c.foreground);
+        const int summaryH = text(n.summary, popup.bold, y + PAD_Y, SUMMARY_LINES);
         if (!n.body.empty())
-            text(n.body, font, y + 33, 2, c.foreground);
+            text(n.body, popup.font, y + PAD_Y + summaryH + SPACING, BODY_LINES);
         hits.push_back({0, (double)width, Action::Notification, std::to_string(n.id), y, h});
         y += h + GAP;
     }
-    pango_font_description_free(font);
-    pango_font_description_free(bold);
-    g_object_unref(layout);
     return hits;
 }
