@@ -104,8 +104,11 @@ static int onNotify(sd_bus_message* m, void* data, sd_bus_error*) {
     n.expires = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout > 0 ? std::min(timeout, 30000) : 5000);
     n.id      = replaces ? replaces : self->nextId++;
     const uint32_t id = n.id;
-    self->add(std::move(n), replaces, quiet);
-    return sd_bus_reply_method_return(m, "u", id);
+    const bool shown = self->add(std::move(n), replaces, quiet);
+    const int  r     = sd_bus_reply_method_return(m, "u", id);
+    if (!shown) // after the reply, so that the caller already knows the id
+        self->closed(id, 1);
+    return r;
 }
 
 static const sd_bus_vtable VTABLE[] = {
@@ -137,7 +140,12 @@ Notifications::~Notifications() {
     sd_bus_flush_close_unref(m_bus);
 }
 
-void Notifications::add(Notification n, uint32_t replaces, bool quiet) {
+bool Notifications::add(Notification n, uint32_t replaces, bool quiet) {
+    if (m_silent && !n.critical) {
+        // an older popup with this id is outdated now
+        changed |= std::erase_if(list, [&](auto& x) { return x.id == n.id; }) > 0;
+        return false;
+    }
     const auto f = std::find_if(list.begin(), list.end(), [&](auto& x) { return x.id == n.id; });
     if (f != list.end())
         *f = std::move(n);
@@ -152,6 +160,7 @@ void Notifications::add(Notification n, uint32_t replaces, bool quiet) {
         m_lastSound = now;
         chime();
     }
+    return true;
 }
 
 void Notifications::close(uint32_t id, uint32_t reason) {
@@ -160,6 +169,10 @@ void Notifications::close(uint32_t id, uint32_t reason) {
         return;
     list.erase(f);
     changed = true;
+    closed(id, reason);
+}
+
+void Notifications::closed(uint32_t id, uint32_t reason) {
     if (m_bus) {
         sd_bus_emit_signal(m_bus, PATH, NAME, "NotificationClosed", "uu", id, reason);
         sd_bus_flush(m_bus);
@@ -197,6 +210,12 @@ void Notifications::toggleSilent() {
     std::error_code ec;
     const auto      file = silentFile();
     if (m_silent) { // remembered across sessions
+        std::vector<uint32_t> hide;
+        for (auto& n : list)
+            if (!n.critical)
+                hide.push_back(n.id);
+        for (auto id : hide)
+            close(id, 2);
         fs::create_directories(file.parent_path(), ec);
         if (FILE* f = fopen(file.c_str(), "w"))
             fclose(f);

@@ -124,7 +124,7 @@ Available modules: `workspaces`, `submap`, `title`, `clock`, `cpu`, `memory`, `t
 | Scroll on volume or brightness | Adjust by 5% |
 | Click the battery icon on a laptop | Open the brightness slider |
 | Click the Wi-Fi icon | Open the Wi-Fi panel |
-| Click the bell | Toggle silent mode |
+| Click the bell | Toggle silent mode (no popups or sound; critical popups still show, without sound) |
 | `SUPER + B` (with the snippet) | Show or hide the bar |
 
 The brightness slider can be dragged or scrolled. It also follows your brightness keys while it is open.

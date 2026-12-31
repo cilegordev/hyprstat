@@ -281,6 +281,7 @@ int main(int argc, char** argv) {
                     syncPopups();
                 } else if (button == BTN_LEFT && !wl.menu) {
                     notes.toggleSilent();
+                    syncPopups();
                     wl.redraw();
                 }
                 return;

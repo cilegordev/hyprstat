@@ -6,7 +6,7 @@
 #include <sstream>
 
 static const std::pair<const char*, const char*> FORMATS[] = {
-    {"clock", "%H:%M %Z"},            {"clock_alt", "%H:%M %A %-d %B %Y"}, // %Z = time zone, click the clock for the long form
+    {"clock", "%H:%M %Z"},            {"clock_alt", "%H:%M:%S %A, %-d %B %Y"}, // %Z = time zone, click the clock for the long form
     {"cpu", "{percent}%"},        {"memory", "{percent}%"},
     {"volume", "{percent}%"},     {"volume_muted", "mute"},
     {"brightness", "LCD {percent}%"},

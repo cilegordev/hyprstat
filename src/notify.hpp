@@ -11,7 +11,8 @@ struct Notification {
     std::chrono::steady_clock::time_point expires;
 };
 
-// org.freedesktop.Notifications server: popups and sound, with a silent mode.
+// org.freedesktop.Notifications server: popups and sound.
+// Silent mode hides both, except the popups of critical notifications.
 class Notifications {
   public:
     ~Notifications();
@@ -22,7 +23,8 @@ class Notifications {
     void close(uint32_t id, uint32_t reason);    // 1 expired, 2 clicked, 3 requested by the application
     void toggleSilent();
     bool silent() const { return m_silent; }
-    void add(Notification n, uint32_t replaces, bool quiet);
+    bool add(Notification n, uint32_t replaces, bool quiet); // false = hidden by silent mode
+    void closed(uint32_t id, uint32_t reason);              // emits NotificationClosed
 
     std::deque<Notification> list;
     bool                     changed = false;
