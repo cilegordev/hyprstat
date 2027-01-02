@@ -6,7 +6,7 @@
 #include <fstream>
 #include <string>
 
-// hyprrec status: $XDG_RUNTIME_DIR/hyprrec.state holds "pid seconds since" (since = 0: paused)
+// hyprcapture status: $XDG_RUNTIME_DIR/hyprcapture.state holds "pid seconds since" (since = 0: paused)
 struct Recorder {
     pid_t       pid    = 0; // 0 = not recording
     bool        paused = false;
@@ -15,7 +15,7 @@ struct Recorder {
     static Recorder read() {
         Recorder    r;
         const char* dir = getenv("XDG_RUNTIME_DIR");
-        std::ifstream f(std::string(dir ? dir : "/tmp") + "/hyprrec.state");
+        std::ifstream f(std::string(dir ? dir : "/tmp") + "/hyprcapture.state");
         long pid = 0, total = 0, since = 0;
         if (!(f >> pid >> total >> since) || pid <= 1)
             return r;
@@ -23,7 +23,7 @@ struct Recorder {
         std::string   part, cmd;
         while (std::getline(p, part, '\0'))
             cmd += part + " ";
-        if (cmd.find("hyprrec") == std::string::npos) // stale state file
+        if (cmd.find("hyprcapture") == std::string::npos) // stale state file
             return r;
         r.pid    = pid;
         r.paused = since == 0;

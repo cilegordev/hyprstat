@@ -245,7 +245,7 @@ std::vector<Hit> drawBar(cairo_t* cr, int width, int height, const std::string& 
         return x > start ? x - start - 8 : 0;
     };
 
-    // hyprrec indicator, shown only while recording.
+    // hyprcapture indicator, shown only while recording.
     const Recorder rec = Recorder::read();
     auto recorder = [&](double x, bool paint) -> double {
         const std::string label = (rec.paused ? "PAUSE " : "REC ") + rec.time;
